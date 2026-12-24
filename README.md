@@ -25,7 +25,7 @@ sound made by the Web Audio API.
 | C | Drop flares (3 per wave) |
 | Shift | Afterburner (limited reserve) |
 | V | Switch view: top-down / heading-up |
-| P / Esc | Pause (press C while paused to see all controls) |
+| Esc | Pause (press C while paused to see all controls) |
 | M | Mute |
 
 On a touch screen, drag to steer and fire, and use the on-screen LOCK, MSL, FLR, BURN and

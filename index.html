@@ -190,7 +190,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') onLockPress();
   else if (e.code === 'KeyF') tryFireMissile();
   else if (e.code === 'KeyC') { if (G.state === 'paused') G.showControls = !G.showControls; else dropFlare(); }
-  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'Escape') togglePause();
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyV') {
     fpv = !fpv;
@@ -203,7 +203,7 @@ canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.c
 canvas.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   Sfx.init(); Sfx.resume();
-  // Resume from pause by click/tap too — a touch device has no P key to press.
+  // Resume from pause by click/tap too — a touch device has no ESC key to press.
   if (G.state === 'paused') { G.state = 'playing'; G.showControls = false; return; }
   mouse.down = true;                       // holding through the start click keeps guns firing
   if (G.state === 'start' || G.state === 'gameover') startGame();
@@ -1586,7 +1586,7 @@ function drawControls(topY) {
     ['C',       'drop flares'],
     ['SHIFT',   'afterburner'],
     ['V',       'switch view — now ' + (fpv ? 'heading-up' : 'top-down')],
-    ['P / ESC', 'pause'],
+    ['ESC',     'pause'],
     ['M',       'mute']
   ];
   const gutter = Math.min(110, W * 0.16);
@@ -1630,7 +1630,7 @@ function drawScreens() {
     hudText('PAUSED', W / 2, H * 0.42, 40, 'center');
     if (!isTouch)
       hudText('press C to view controls', W / 2, H * 0.42 + 34, 15, 'center', HUD_G);
-    hudText(isTouch ? 'tap to resume' : 'press P or ESC or click to resume',
+    hudText(isTouch ? 'tap to resume' : 'press ESC or click to resume',
             W / 2, H * 0.42 + (isTouch ? 34 : 60), 13, 'center', 'rgba(134,255,160,0.7)');
   } else if (G.state === 'gameover') {
     hudText('SHOT DOWN', W / 2, H * 0.38, 48, 'center', '#ff5b5b', 16);
