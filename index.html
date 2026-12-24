@@ -1624,7 +1624,7 @@ function drawScreens() {
   } else if (G.state === 'paused' && G.showControls) {
     hudText('— CONTROLS —', W / 2, H * 0.15, 18, 'center', HUD_G, 10);
     const bottom = drawControls(H * 0.23);
-    hudText(isTouch ? 'tap to return to game' : 'press ESC or C to return to game',
+    hudText(isTouch ? 'tap to return to game' : 'press ESC to return to game',
             W / 2, Math.min(H - 24, bottom + 34), 14, 'center', 'rgba(134,255,160,0.85)');
   } else if (G.state === 'paused') {
     hudText('PAUSED', W / 2, H * 0.42, 40, 'center');
