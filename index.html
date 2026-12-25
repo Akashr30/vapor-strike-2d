@@ -204,7 +204,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   Sfx.init(); Sfx.resume();
   // Resume from pause by click/tap too — a touch device has no ESC key to press.
-  if (G.state === 'paused') { G.state = 'playing'; G.showControls = false; return; }
+  if (G.state === 'paused') { resumeGame(); return; }
   mouse.down = true;                       // holding through the start click keeps guns firing
   if (G.state === 'start' || G.state === 'gameover') startGame();
 });
@@ -217,14 +217,14 @@ function releaseAllInput() {
   if (touchUI) for (const b of touchUI.children) b.classList.remove('held');
 }
 window.addEventListener('blur', () => {
-  if (G.state === 'playing' || G.state === 'dying') G.state = 'paused';
+  pauseGame();
   releaseAllInput();
   Sfx.engine(0);
 });
 window.addEventListener('focus', () => Sfx.resume());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    if (G.state === 'playing' || G.state === 'dying') G.state = 'paused';
+    pauseGame();
     releaseAllInput();
     Sfx.engine(0);
   } else Sfx.resume();
@@ -234,22 +234,24 @@ document.addEventListener('visibilitychange', () => {
 const touch = { active: false, boost: false };
 const touchUI = document.getElementById('touchUI');
 const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+// targetTouches = fingers that started on the canvas. `touches` also counts fingers on
+// the action pad, so holding BURN hijacked the aim and left the guns stuck on.
 function touchAim(e) {
-  const t = e.touches[0] || e.changedTouches[0];
+  const t = e.targetTouches[0] || e.changedTouches[0];
   if (t) { mouse.x = t.clientX; mouse.y = t.clientY; }
 }
 canvas.addEventListener('touchstart', (e) => {
   e.preventDefault();                      // also suppresses the synthetic mouse sequence
   Sfx.init(); Sfx.resume();
   touchAim(e);
-  if (G.state === 'paused') { G.state = 'playing'; G.showControls = false; return; }
+  if (G.state === 'paused') { resumeGame(); return; }
   if (G.state === 'start' || G.state === 'gameover') { startGame(); return; }
   touch.active = true;                     // hold-to-fire survives across frames
 }, { passive: false });
 canvas.addEventListener('touchmove', (e) => { e.preventDefault(); touchAim(e); }, { passive: false });
 function endTouch(e) {
   e.preventDefault();
-  if (e.touches.length === 0) touch.active = false;
+  if (e.targetTouches.length === 0) touch.active = false;
 }
 canvas.addEventListener('touchend', endTouch, { passive: false });
 canvas.addEventListener('touchcancel', endTouch, { passive: false });
@@ -377,6 +379,7 @@ const HUD_G = '#86ffa0';
 const G = {
   state: 'start',          // start | playing | paused | dying | gameover
   score: 0, best: 0,       // best persisted to localStorage (loadBest/saveBest)
+  pausedFrom: 'playing',   // state to return to on resume: playing | dying
   newBest: false,          // set at gameOver when this run set a record
   kills: 0,                // enemies downed THIS run only; reset every game
   vapor: 0,                // afterburner vapor-shroud intensity 0..1 (eased in/out)
@@ -459,9 +462,20 @@ function gameOver() {
   G.newBest = G.score > G.best && G.score > 0;
   if (G.newBest) { G.best = G.score; saveBest(G.best); }
 }
+// Losing focus can pause mid-death, so resume must return to the state it left:
+// going straight to 'playing' revived the player at 0 HP.
+function pauseGame() {
+  if (G.state !== 'playing' && G.state !== 'dying') return;
+  G.pausedFrom = G.state;
+  G.state = 'paused'; G.showControls = false;
+}
+function resumeGame() {
+  if (G.state !== 'paused') return;
+  G.state = G.pausedFrom; G.showControls = false;
+}
 function togglePause() {
-  if (G.state === 'playing') { G.state = 'paused'; G.showControls = false; }
-  else if (G.state === 'paused') { G.state = 'playing'; G.showControls = false; }
+  if (G.state === 'playing') pauseGame();
+  else resumeGame();
 }
 function banner(text, color) {
   G.bannerText = text; G.bannerColor = color || HUD_G; G.bannerT = 2.2;
