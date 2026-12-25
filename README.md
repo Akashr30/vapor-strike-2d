@@ -24,7 +24,6 @@ sound made by the Web Audio API.
 | X / left mouse button | Guns |
 | C | Drop flares (3 per wave) |
 | Shift | Afterburner (limited reserve) |
-| V | Switch view: top-down / heading-up |
 | Esc | Pause (press C while paused to see all controls) |
 | M | Mute |
 

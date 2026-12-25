@@ -192,11 +192,6 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyC') { if (G.state === 'paused') G.showControls = !G.showControls; else dropFlare(); }
   else if (e.code === 'Escape') togglePause();
   else if (e.code === 'KeyM') toggleMute();
-  else if (e.code === 'KeyV') {
-    fpv = !fpv;
-    if (G.state === 'playing' || G.state === 'paused')
-      banner('VIEW: ' + (fpv ? 'HEADING-UP' : 'TOP-DOWN'));
-  }
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
@@ -330,7 +325,7 @@ function initClouds() {
   }
 }
 function updClouds(dt) {
-  const mx = Math.hypot(W, H) / 2 + 340, my = mx;            // circumscribes any view rotation
+  const mx = Math.hypot(W, H) / 2 + 340, my = mx;            // wraps well outside the screen
   for (const c of clouds) {
     c.x += c.vx * dt;
     const sx = (c.x - cam.x) * c.layer, sy = (c.y - cam.y) * c.layer;
@@ -341,10 +336,9 @@ function updClouds(dt) {
   }
 }
 function drawOcean() {
-  const R = Math.hypot(W, H) / 2 + 60;                       // covers the screen at any view rotation
+  const R = Math.hypot(W, H) / 2 + 60;                       // comfortably covers the screen
   ctx.save();
   ctx.translate(W / 2 + G.rsx, H / 2 + G.rsy);
-  ctx.rotate(viewRot);
   ctx.translate(-cam.x, -cam.y);
   ctx.fillStyle = oceanPat;
   ctx.fillRect(cam.x - R, cam.y - R, R * 2, R * 2);
@@ -353,7 +347,6 @@ function drawOcean() {
   const hx = cam.x * 1.06 + G.time * 9, hy = cam.y * 1.06 + G.time * 4;
   ctx.save();
   ctx.translate(W / 2 + G.rsx, H / 2 + G.rsy);
-  ctx.rotate(viewRot);
   ctx.translate(-hx, -hy);
   ctx.fillStyle = oceanHiPat;
   ctx.fillRect(hx - R, hy - R, R * 2, R * 2);
@@ -367,8 +360,7 @@ function drawClouds() {
     ctx.globalAlpha = c.alpha;
     ctx.fillStyle = '#e8f4fa';
     for (const p of c.puffs) {
-      const [odx, ody] = rotV(p.dx, p.dy);   // keep cloud shapes fixed to the world, not the screen
-      ctx.beginPath(); ctx.arc(sx + odx, sy + ody, p.r, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + p.dx, sy + p.dy, p.r, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
@@ -405,15 +397,9 @@ const player = {
   gunCd: 0, msCd: 0, trailT: 0
 };
 const cam = { x: 0, y: 0 };
-let fpv = false;                           // start in classic top-down; V switches to heading-up
-let viewRot = 0;                           // current view rotation (0 = classic top-down)
 // How far ahead of the nose the camera sits. Spawn rings must clear it, or enemies
 // materialise inside the frame instead of flying in — keep every use going through this.
-const camLead = () => fpv ? 170 : 70;
-function rotV(x, y) {
-  const c = Math.cos(viewRot), s = Math.sin(viewRot);
-  return [x * c - y * s, x * s + y * c];
-}
+const CAM_LEAD = 70;
 const enemies = [], bullets = [], ebullets = [], missiles = [], emissiles = [];
 const flares = [], parts = [], popups = [];
 let boss = null;
@@ -552,10 +538,9 @@ function drawParticles() {
     } else if (p.type === 'line') {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = a * 0.4;
-      const [lvx, lvy] = rotV(p.vx, p.vy);
       ctx.strokeStyle = '#d8fff0'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(sx, sy);
-      ctx.lineTo(sx - lvx * 0.06, sy - lvy * 0.06); ctx.stroke();
+      ctx.lineTo(sx - p.vx * 0.06, sy - p.vy * 0.06); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
     }
   }
@@ -571,7 +556,7 @@ function drawPopups() {
   ctx.textAlign = 'center';
   for (const p of popups) {
     const [sx, sy] = w2s(p.x, p.y);
-    const rise = 42 * (p.maxLife - p.life);  // always floats screen-up, whatever the view rotation
+    const rise = 42 * (p.maxLife - p.life);
     ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
     ctx.fillStyle = p.color;
     ctx.shadowColor = p.color; ctx.shadowBlur = 8;
@@ -597,7 +582,7 @@ function startWave(n) {
   }
 }
 function spawnEnemy() {
-  const R = Math.hypot(W, H) / 2 + 130 + camLead();
+  const R = Math.hypot(W, H) / 2 + 130 + CAM_LEAD;
   const a = rand(0, TAU);
   const x = player.x + Math.cos(a) * R, y = player.y + Math.sin(a) * R;
   const patterns = ['run', 'arc', 'strafe'];
@@ -727,7 +712,7 @@ function drawEnemy(e) {
   if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) return;
   ctx.save();
   ctx.translate(sx, sy);
-  ctx.rotate(e.angle + viewRot);
+  ctx.rotate(e.angle);
   // hostile silhouette: sharp crimson delta, clearly unlike the player's jet
   ctx.fillStyle = '#c94034';
   poly(ctx, [[21, 0], [-4, -4], [-13, -16], [-17, -13], [-11, -3], [-11, 3], [-17, 13], [-13, 16], [-4, 4]]);
@@ -748,7 +733,7 @@ function drawEnemy(e) {
 
 /* ============================ BOSS ============================ */
 function spawnBoss() {
-  const R = Math.hypot(W, H) / 2 + 320 + camLead();
+  const R = Math.hypot(W, H) / 2 + 320 + CAM_LEAD;
   const a = rand(0, TAU);
   const tier = Math.floor(G.wave / 5);                       // 1, 2, 3...
   const hpHp = 55 + tier * 20;
@@ -859,7 +844,7 @@ function drawBoss() {
   if (sx < -420 || sx > W + 420 || sy < -420 || sy > H + 420) return;
   ctx.save();
   ctx.translate(sx, sy);
-  ctx.rotate(b.angle + viewRot);
+  ctx.rotate(b.angle);
   // main wings
   ctx.fillStyle = '#46525e';
   poly(ctx, [[42, -12], [-8, -148], [-46, -148], [-34, -12], [-34, 12], [-46, 148], [-8, 148], [42, 12]]);
@@ -906,7 +891,7 @@ function drawBoss() {
     ctx.fillStyle = '#2b333b';
     ctx.beginPath(); ctx.arc(hx, hy, 12, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#11161a'; ctx.lineWidth = 2; ctx.stroke();
-    const ba = angTo(h.x, h.y, player.x, player.y) + viewRot;
+    const ba = angTo(h.x, h.y, player.x, player.y);
     ctx.strokeStyle = '#454f58'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(hx, hy);
     ctx.lineTo(hx + Math.cos(ba) * 17, hy + Math.sin(ba) * 17); ctx.stroke();
@@ -1222,18 +1207,16 @@ function drawWeapons() {
   ctx.lineWidth = 2.2;
   for (const b of bullets) {
     const [sx, sy] = w2s(b.x, b.y);
-    const [tvx, tvy] = rotV(b.vx, b.vy);
     ctx.strokeStyle = 'rgba(190,255,170,0.9)';
     ctx.beginPath(); ctx.moveTo(sx, sy);
-    ctx.lineTo(sx - tvx * 0.014, sy - tvy * 0.014); ctx.stroke();
+    ctx.lineTo(sx - b.vx * 0.014, sy - b.vy * 0.014); ctx.stroke();
   }
   // enemy tracers
   for (const b of ebullets) {
     const [sx, sy] = w2s(b.x, b.y);
-    const [tvx, tvy] = rotV(b.vx, b.vy);
     ctx.strokeStyle = 'rgba(255,140,90,0.9)';
     ctx.beginPath(); ctx.moveTo(sx, sy);
-    ctx.lineTo(sx - tvx * 0.016, sy - tvy * 0.016); ctx.stroke();
+    ctx.lineTo(sx - b.vx * 0.016, sy - b.vy * 0.016); ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
@@ -1260,7 +1243,7 @@ function drawMissile(m, bodyCol, flameCol) {
   if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) return;
   ctx.save();
   ctx.translate(sx, sy);
-  ctx.rotate(m.angle + viewRot);
+  ctx.rotate(m.angle);
   ctx.fillStyle = bodyCol;
   ctx.fillRect(-7, -1.6, 12, 3.2);
   ctx.beginPath(); ctx.moveTo(5, -1.6); ctx.lineTo(9, 0); ctx.lineTo(5, 1.6); ctx.fill();
@@ -1272,13 +1255,10 @@ function drawMissile(m, bodyCol, flameCol) {
 
 /* ============================ PLAYER ============================ */
 function s2w(sx, sy) {
-  const c = Math.cos(-viewRot), s = Math.sin(-viewRot);
-  const dx = sx - W / 2, dy = sy - H / 2;
-  return [dx * c - dy * s + cam.x, dx * s + dy * c + cam.y];
+  return [sx - W / 2 + cam.x, sy - H / 2 + cam.y];
 }
 function w2s(wx, wy) {
-  const [rx, ry] = rotV(wx - cam.x, wy - cam.y);
-  return [rx + W / 2 + G.rsx, ry + H / 2 + G.rsy];
+  return [wx - cam.x + W / 2 + G.rsx, wy - cam.y + H / 2 + G.rsy];
 }
 function playerHit(dmg) {
   if (G.state !== 'playing') return;
@@ -1308,17 +1288,8 @@ function updPlayer(dt, rdt) {
   G.vapor = clamp(G.vapor + (boost ? 6 * dt : -8 * dt), 0, 1);
   const targetSpeed = boost ? 430 : 240;
   player.speed = lerp(player.speed, targetSpeed, 1 - Math.exp(-5 * dt));
-  let want;
-  if (fpv) {
-    // Heading-up: the crosshair is jet-locked, so routing it through the lagging camera
-    // makes the steer command depend on the turn just made. Behind the nose that lands on
-    // wrapAng's ±π cut and the sign flips every frame, pinning the heading and strobing
-    // the whole view. A fixed lead removes the feedback path.
-    want = player.angle + Math.atan2(mouse.x - W / 2, camLead() - (mouse.y - H / 2));
-  } else {
-    const [mwx, mwy] = s2w(mouse.x, mouse.y);
-    want = angTo(player.x, player.y, mwx, mwy);
-  }
+  const [mwx, mwy] = s2w(mouse.x, mouse.y);
+  const want = angTo(player.x, player.y, mwx, mwy);
   const diff = wrapAng(want - player.angle);
   player.bank = lerp(player.bank, clamp(diff * 1.4, -1, 1), 1 - Math.exp(-8 * dt));
   player.angle = wrapAng(turnToward(player.angle, want, boost ? 2.1 : 2.7, dt));
@@ -1365,7 +1336,7 @@ function drawPlayer() {
     const v = G.vapor, flick = 0.82 + 0.18 * Math.sin(G.time * 24);
     ctx.save();
     ctx.translate(sx, sy);
-    ctx.rotate(player.angle + viewRot);
+    ctx.rotate(player.angle);
     // ONE condensation band sheeting across the wings: wide laterally (ry), thin fore-aft
     // (rx), centred on the wing line — nose and tail stay clear, so it's not a full envelope.
     // Kept opaque out to half-radius so the halo stays visible past the wings (the bright
@@ -1380,7 +1351,7 @@ function drawPlayer() {
   }
   ctx.save();
   ctx.translate(sx, sy);
-  ctx.rotate(player.angle + viewRot);
+  ctx.rotate(player.angle);
   ctx.scale(1, 1 - 0.42 * Math.abs(player.bank));            // banking roll
   // twin afterburner plumes (widely spaced engines; only lit when the reserve feeds thrust)
   if (boostHeld() && !G.burnOut) {
@@ -1555,7 +1526,7 @@ function drawRadar() {
   ctx.globalAlpha = 1;
   // blips (positions relative to player, clamped to radar edge)
   function blip(wx, wy, size, col, square) {
-    let [dx, dy] = rotV((wx - player.x) / range * rr, (wy - player.y) / range * rr);
+    let dx = (wx - player.x) / range * rr, dy = (wy - player.y) / range * rr;
     const d = Math.hypot(dx, dy);
     if (d > rr - 4) { dx *= (rr - 4) / d; dy *= (rr - 4) / d; }
     ctx.fillStyle = col;
@@ -1573,7 +1544,7 @@ function drawRadar() {
   // player marker
   ctx.save();
   ctx.translate(rx, ry);
-  ctx.rotate(player.angle + viewRot);
+  ctx.rotate(player.angle);
   ctx.fillStyle = '#eafff0';
   poly(ctx, [[5, 0], [-4, -3.4], [-4, 3.4]]); ctx.fill();
   ctx.restore();
@@ -1589,8 +1560,7 @@ function drawControls(topY) {
     ['MSL',     'fire missile'],
     { full: 'Aim & Attack:  tap LOCK to lock on, then MSL to fire at the target' },
     ['FLR',     'drop flares'],
-    ['BURN',    'afterburner'],
-    ['V',       'switch view — now ' + (fpv ? 'heading-up' : 'top-down')]
+    ['BURN',    'afterburner']
   ] : [
     ['MOUSE',   'steer'],
     ['SPACE',   'lock on target'],
@@ -1599,7 +1569,6 @@ function drawControls(topY) {
     ['X / LMB', 'fire guns'],
     ['C',       'drop flares'],
     ['SHIFT',   'afterburner'],
-    ['V',       'switch view — now ' + (fpv ? 'heading-up' : 'top-down')],
     ['ESC',     'pause'],
     ['M',       'mute']
   ];
@@ -1688,7 +1657,6 @@ function update(rdt) {
   G.time += rdt;
   // pause freezes everything — including slow-mo windows and banners
   if (G.state === 'paused') {
-    viewRot = fpv ? wrapAng(-(player.angle + Math.PI / 2)) : 0;  // reflect a V press now
     G.shake = 0; G.rsx = 0; G.rsy = 0;                           // no vibrating pause screen
     G.hitFlash = 0;
     Sfx.engine(0);
@@ -1704,7 +1672,6 @@ function update(rdt) {
 
   if (G.state === 'start' || G.state === 'gameover') {
     cam.x += 46 * rdt;                                       // idle ocean drift
-    viewRot *= Math.exp(-3 * rdt);                           // ease back to top-down on menus
     updClouds(rdt);
     updParticles(dt);
     updPopups(rdt);
@@ -1727,15 +1694,12 @@ function update(rdt) {
   updClouds(dt);
   updAudioCues(rdt);
 
-  // camera chases a point ahead of the nose (further in heading-up view = more front view)
-  const lead = camLead();
-  const tx = player.x + Math.cos(player.angle) * lead;
-  const ty = player.y + Math.sin(player.angle) * lead;
+  // camera chases a point ahead of the nose so you see more of what is ahead
+  const tx = player.x + Math.cos(player.angle) * CAM_LEAD;
+  const ty = player.y + Math.sin(player.angle) * CAM_LEAD;
   const k = 1 - Math.exp(-4.2 * rdt);
   cam.x += (tx - cam.x) * k;
   cam.y += (ty - cam.y) * k;
-  viewRot = fpv ? wrapAng(-(player.angle + Math.PI / 2)) : 0;  // heading-up: nose points screen-up
-  // wrapped so the menu ease-back never unwinds multiple revolutions
 
   if (G.state === 'dying') {
     G.deathT -= rdt;
