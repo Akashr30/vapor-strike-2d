@@ -10,9 +10,10 @@ names out of the game and the repo.
 
 Public on GitHub: https://github.com/Akashr30/vapor-strike-2d. This file is public too, so keep
 private details, internal hostnames and local paths out of it.
-Live game: https://akashr30.github.io/vapor-strike-2d/ (GitHub Pages, `main` branch, repo root).
+Live game: https://vapor-strike.vercel.app/ (Vercel project `vapor-strike`, built from `main`). This is the link to share.
+The first address, https://akashr30.github.io/vapor-strike-2d/ (GitHub Pages), still works, but it would break if the GitHub name changes.
 - **Every push to `main` goes live** within a few minutes, so test `index.html` before pushing.
-  The page is cached for 10 minutes, so a refresh can show the old version for a while.
+  The GitHub Pages copy is cached for 10 minutes, so it can show the old version for a while.
 - Commits are made as Akashr30 (set repo-locally). Commit messages and PRs are plain text: no
   co-author lines, no other trailers.
 

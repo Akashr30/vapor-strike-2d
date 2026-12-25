@@ -1,6 +1,6 @@
 # VAPOR STRIKE
 
-**[▶ Play now](https://akashr30.github.io/vapor-strike-2d/)**
+**[▶ Play now](https://vapor-strike.vercel.app/)**
 
 A top-down jet dogfighting arcade game in a single HTML file. Fly over the ocean, lock on to
 enemy fighters, fire homing missiles, shake off their missiles with flares, and take down a
@@ -11,7 +11,7 @@ sound made by the Web Audio API.
 
 ## Play
 
-[Play it in your browser](https://akashr30.github.io/vapor-strike-2d/), on a computer or a phone. To play offline, download
+[Play it in your browser](https://vapor-strike.vercel.app/), on a computer or a phone. To play offline, download
 `index.html` and open it.
 
 ## Controls
