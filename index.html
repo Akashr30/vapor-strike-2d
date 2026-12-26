@@ -1755,5 +1755,8 @@ initClouds();
 G.best = loadBest();            // restore the player's record from a previous visit
 requestAnimationFrame(frame);
 </script>
+<!-- Vercel visitor counter, no cookies. Anywhere but the Vercel site it just fails to load. -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

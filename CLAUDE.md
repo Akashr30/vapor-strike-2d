@@ -89,8 +89,11 @@ HUD → MAIN LOOP
 
 ## Status
 
-Finished and live. Single file, no dependencies, no network; the only storage is the best score
-in `localStorage`.
+Finished and live. Single file, no dependencies; the only storage is the best score in `localStorage`.
+
+The only network request is Vercel's visitor counter, the two small `<script>` tags after the game
+script at the end of `index.html` (no cookies). It works only on the Vercel site. On GitHub Pages or
+in a local file the request fails and the game runs as normal. Results: Vercel dashboard, Analytics.
 
 There is no test suite in the repo. To check game logic without a browser, take the `<script>` out
 of `index.html` and run it in Node's `vm` with a stubbed canvas, then call `update(1/60)` in a loop.
